@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -26,6 +26,9 @@ class AgentResponse:
     mode: str = "chat"
     model_used: Optional[str] = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    model_text: Optional[str] = None
+    deterministic_text: str = ""
+    streamed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -72,6 +75,7 @@ class Agent:
         dry_run: bool = False,
         approval_callback: Optional[ApprovalCallback] = None,
         cancel_event: Optional[Any] = None,
+        stream_callback: Optional[Callable[[str], None]] = None,
     ) -> AgentResponse:
         require_non_root()
         selected_mode = mode or self.config.get("execution", {}).get("mode", "interactive")
@@ -80,7 +84,7 @@ class Agent:
         plan = planner.plan(intent) if planner is not None else None
 
         if selected_mode in {"chat", "suggest", "plan"}:
-            return self._answer_response(intent, plan, selected_mode)
+            return self._answer_response(intent, plan, selected_mode, stream_callback=stream_callback)
 
         if self.coordinator is None:
             return AgentResponse(
@@ -111,20 +115,43 @@ class Agent:
     # Explanation paths
     # ------------------------------------------------------------------
 
-    def _answer_response(self, intent: Intent, plan: Optional[Plan], mode: str) -> AgentResponse:
+    def _answer_response(
+        self,
+        intent: Intent,
+        plan: Optional[Plan],
+        mode: str,
+        *,
+        stream_callback: Optional[Callable[[str], None]] = None,
+    ) -> AgentResponse:
         deterministic = self._deterministic_explanation(intent, plan)
         model_text = None
         model_name = None
+        streamed = False
         if self.runtime is not None and self.config.get("privacy", {}).get("external_inference", False) is False:
             # Local backends only; external inference must be explicitly enabled.
             selected = self.runtime.selected_model()
             if selected:
                 model_name = selected
-                try:
-                    model_text = self.runtime.generate(self._explanation_prompt(intent, plan))
-                except Exception as exc:
-                    LOGGER.debug("Local model explanation failed: %s", exc)
-                    model_text = None
+                prompt = self._explanation_prompt(intent, plan)
+                if stream_callback is not None:
+                    chunks: list[str] = []
+                    try:
+                        for chunk in self.runtime.generate_stream(prompt):
+                            if chunk:
+                                chunks.append(chunk)
+                                stream_callback(chunk)
+                        model_text = "".join(chunks) or None
+                        streamed = bool(chunks)
+                    except Exception as exc:
+                        LOGGER.debug("Streaming local model explanation failed: %s", exc)
+                        model_text = "".join(chunks) or None
+                        streamed = bool(chunks)
+                else:
+                    try:
+                        model_text = self.runtime.generate(prompt)
+                    except Exception as exc:
+                        LOGGER.debug("Local model explanation failed: %s", exc)
+                        model_text = None
         text = f"{model_text.strip()}\n\n{deterministic}" if model_text and model_text.strip() else deterministic
         return AgentResponse(
             kind="plan" if mode == "plan" else "answer",
@@ -133,6 +160,9 @@ class Agent:
             plan=plan,
             mode=mode,
             model_used=model_name,
+            model_text=model_text,
+            deterministic_text=deterministic,
+            streamed=streamed,
         )
 
     def _deterministic_explanation(self, intent: Intent, plan: Optional[Plan]) -> str:

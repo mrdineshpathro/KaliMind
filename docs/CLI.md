@@ -279,6 +279,11 @@ kalimind ask "why is my disk full?" --mode plan
 plan without executing it. `--mode plan` produces the same planning view without
 execution.
 
+`--stream` prints the local model's explanation incrementally, token by token,
+as chunks arrive from the backend. The deterministic plan block is still printed
+after the explanation. Without `--stream`, the explanation is buffered and
+printed once complete.
+
 ### `run`
 
 ```bash
@@ -304,7 +309,9 @@ kalimind chat --mode plan
 kalimind chat --dry-run
 ```
 
-Starts an interactive `kalimind>` prompt. Slash commands control the session:
+Starts an interactive `kalimind>` prompt. Local model explanations stream
+incrementally as they arrive; the deterministic plan block follows once the
+explanation completes. Slash commands control the session:
 
 | Slash command | Effect |
 |---|---|
