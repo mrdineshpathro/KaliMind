@@ -1,0 +1,6 @@
+PRETTY_NAME="Kali Linux 2025.1"
+ID=kali
+ID_LIKE="debian"
+VERSION_ID="2025.1"
+VERSION="2025.1"
+HOME_URL="https://www.kali.org/"
