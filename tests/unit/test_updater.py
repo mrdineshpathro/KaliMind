@@ -47,16 +47,16 @@ def test_version_comparison_handles_tags_and_suffixes() -> None:
 
 def test_fetch_latest_release_parses_the_release_feed() -> None:
     payload = {
-        "tag_name": "v0.3.0",
-        "html_url": "https://github.com/mrdineshpathro/KaliMind/releases/tag/v0.3.0",
+        "tag_name": "v0.4.0",
+        "html_url": "https://github.com/mrdineshpathro/KaliMind/releases/tag/v0.4.0",
         "published_at": "2026-12-20T10:00:00Z",
         "body": "Added the update command.",
     }
     info = fetch_latest_release(opener=lambda *_args, **_kwargs: FakeResponse(payload))
-    assert info.latest_version == "0.3.0"
-    assert info.release_tag == "v0.3.0"
+    assert info.latest_version == "0.4.0"
+    assert info.release_tag == "v0.4.0"
     assert info.available is True
-    assert info.release_url.endswith("/v0.3.0")
+    assert info.release_url.endswith("/v0.4.0")
     assert info.published_at == "2026-12-20T10:00:00Z"
     assert info.notes == "Added the update command."
 
@@ -114,7 +114,7 @@ def test_update_reports_when_already_current(monkeypatch, capsys) -> None:
 
 
 def test_update_asks_before_installing(monkeypatch, capsys) -> None:
-    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True, notes="New features")
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.3.0", available=True, notes="New features")
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
     monkeypatch.setattr("builtins.input", lambda *_args, **_kwargs: "y")
     monkeypatch.setattr(
@@ -124,13 +124,13 @@ def test_update_asks_before_installing(monkeypatch, capsys) -> None:
 
     assert cmd_update(Namespace(check=False, yes=False, json_output=False), _runtime()) == 0
     output = capsys.readouterr().out
-    assert "v0.2.0 is available" in output
+    assert "v0.3.0 is available" in output
     assert "New features" in output
-    assert "Installed KaliMind AI v0.2.0." in output
+    assert "Installed KaliMind AI v0.3.0." in output
 
 
 def test_update_can_be_declined(monkeypatch, capsys) -> None:
-    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True)
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.3.0", available=True)
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
     monkeypatch.setattr("builtins.input", lambda *_args, **_kwargs: "n")
 
@@ -139,7 +139,7 @@ def test_update_can_be_declined(monkeypatch, capsys) -> None:
 
 
 def test_update_check_mode_does_not_prompt(monkeypatch, capsys) -> None:
-    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True)
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.3.0", available=True)
 
     def unexpected_prompt(*_args: object, **_kwargs: object) -> str:
         raise AssertionError("check mode must not prompt")
@@ -152,7 +152,7 @@ def test_update_check_mode_does_not_prompt(monkeypatch, capsys) -> None:
 
 
 def test_update_json_does_not_install_without_yes(monkeypatch, capsys) -> None:
-    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True)
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.3.0", available=True)
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
 
     assert cmd_update(Namespace(check=False, yes=False, json_output=True), _runtime()) == 0
@@ -163,7 +163,7 @@ def test_update_json_does_not_install_without_yes(monkeypatch, capsys) -> None:
 
 
 def test_update_json_installs_with_yes(monkeypatch, capsys) -> None:
-    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True, release_tag="v0.2.0")
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.3.0", available=True, release_tag="v0.3.0")
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
     monkeypatch.setattr(
         "kalimind.cli.install_release",
@@ -173,7 +173,7 @@ def test_update_json_installs_with_yes(monkeypatch, capsys) -> None:
     assert cmd_update(Namespace(check=False, yes=True, json_output=True), _runtime()) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["updated"] is True
-    assert payload["release_tag"] == "v0.2.0"
+    assert payload["release_tag"] == "v0.3.0"
 
 
 def test_update_reports_network_failures(monkeypatch, capsys) -> None:
@@ -185,7 +185,7 @@ def test_update_reports_network_failures(monkeypatch, capsys) -> None:
 
 
 def test_update_reports_install_failures(monkeypatch, capsys) -> None:
-    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True)
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.3.0", available=True)
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
     monkeypatch.setattr("kalimind.cli.install_release", lambda _version, tag=None: (False, "pip failed"))
 

@@ -9,7 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Kali%20Linux-black.svg?style=flat-square" alt="Kali Linux" />
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB.svg?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+" />
-  <img src="https://img.shields.io/badge/Version-0.2.0-blueviolet.svg?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/Version-0.3.0-blueviolet.svg?style=flat-square" alt="Version 0.3.0" />
   <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/Local--first-Offline%20capable-2ea44f.svg?style=flat-square" alt="Local-first" />
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square" alt="PRs welcome" />
@@ -411,7 +411,7 @@ python -m venv /tmp/venv
 /tmp/venv/bin/pytest tests
 ```
 
-As of **2026-12-13**, the suite contains **127 tests** covering:
+As of **2026-12-13**, the suite contains **130 tests** covering:
 
 - 🧭 policy decisions and approval boundaries
 - 🧱 argv-only execution, validation and cancellation
