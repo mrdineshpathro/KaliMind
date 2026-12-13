@@ -1,27 +1,317 @@
-# CLI reference
+# Command reference
 
-The CLI is exposed as `kalimind` and as `python -m kalimind`.
+KaliMind AI is invoked as either `kalimind` or `python -m kalimind`. The CLI is
+built with `argparse`; every command prints human-readable output by default and
+emits JSON when `--json` is supplied.
 
+```text
+kalimind [global options] COMMAND [command options]
 ```
-kalimind [--no-banner] [--json] COMMAND [options]
+
+Global options must appear before the subcommand:
+
+| Option | Effect |
+|---|---|
+| `--config PATH` | Load YAML or JSON configuration from `PATH` instead of the default file |
+| `--no-banner` | Suppress the startup banner |
+| `--json` | Emit machine-readable JSON where the command supports it |
+| `--mode MODE` | Override the execution mode for this invocation |
+| `--model NAME` | Override the active model name |
+| `--theme NAME` | Select a terminal colour theme |
+| `--yes` | Approve `LOW` and `MEDIUM` risk operations without prompting |
+| `--allow-high` | With `--yes`, also approve `HIGH` risk operations |
+| `--dry-run` | Plan and report without spawning commands |
+| `--debug` | Enable verbose diagnostics |
+| `-v`, `--verbose` | Increase verbosity (repeatable) |
+| `--version` | Print the version and exit |
+| `-h`, `--help` | Show argparse help |
+
+`--yes` does **not** approve `HIGH` risk operations by itself. High-risk actions
+still require an explicit prompt unless `--allow-high` is also supplied. A
+command’s risk classification comes from the deterministic policy engine and
+cannot be widened by model text.
+
+### Exit codes
+
+| Code | Meaning |
+|---:|---|
+| `0` | Success |
+| `1` | Runtime or configuration failure |
+| `2` | Invalid command usage for a subcommand |
+| `3` | Unsupported host, or refusal to run as root |
+
+## 🧭 Execution modes
+
+The `--mode` flag accepts the same values as `ExecutionMode`:
+
+| Mode | Behavior |
+|---|---|
+| `chat` | Explanation only; no commands are executed |
+| `suggest` | Suggests commands with explanations; no execution |
+| `plan` | Displays the proposed workflow without executing it |
+| `interactive` | Executes read-only diagnostics; state-changing steps require approval |
+| `auto` | Executes bounded low-risk work; changes still require approval |
+| `offline` | Disables network operations |
+| `safe` | Read-only operations only |
+| `debug` | Verbose diagnostics; the same safety rules apply |
+
+`plan`, `ask` and `chat` default to non-executing modes. `run` defaults to
+`interactive`.
+
+## 🚀 One-shot commands
+
+### `version`
+
+```bash
+kalimind version
+kalimind --json version
 ```
 
-| Command | Purpose |
-| --- | --- |
-| `version` | Print version and environment metadata |
-| `status` | Show OS, registry, memory, inference and policy status |
-| `doctor` | Run read-only diagnostics; exits with a warning when optional backends are absent |
-| `plan TEXT` | Print a proposed plan without executing it |
-| `ask TEXT` | Explain a request and print the proposed plan |
-| `run TEXT` | Execute a plan; `--dry-run` skips execution, `--yes` auto-approves low-risk steps |
-| `chat` | Interactive conversation; slash commands include `/help`, `/status`, `/tools`, `/models`, `/memory`, `/audit`, `/exit` |
-| `tui` | Launch the optional Textual interface |
-| `tools list\|info` | Inspect the registry; `info` accepts aliases such as `apt-get` |
-| `models list\|select\|info\|benchmark` | Manage local models |
-| `memory list\|search\|stats\|export\|delete\|clear` | Inspect or manage local memory |
-| `history` | Show recent task reports |
-| `audit` | Show recent audit events |
-| `config get\|set\|path` | Read or update configuration |
+Prints the name, version, build date, author, repository, Python version and
+platform. `--json` emits the same fields as a JSON object.
 
-`--json` is available on subcommands that emit structured data. Exit codes are
-`0` for success and `1` for runtime failure; usage errors return `2`.
+### `status`
+
+```bash
+kalimind status
+kalimind status --json
+```
+
+Reports operating system, kernel, architecture, CPU, RAM, GPU, active model,
+execution mode, network reachability, memory-database availability, registry
+size and recent task count. `tool_registry` includes adapters; the separate
+`documentation_only_tools` field counts discovered executables that are not
+executable adapters.
+
+### `doctor`
+
+```bash
+kalimind doctor
+kalimind doctor --json
+```
+
+Runs read-only diagnostics for Python, disk space, memory, GPU, Ollama,
+llama.cpp, Docker, Git identity, sudo availability and the SQLite memory
+database. Optional backends that are absent produce `INFO` or `WARN`; the overall
+status is `WARN` when any warning is present. `doctor` is allowed to run on
+non-Kali hosts for diagnostic purposes.
+
+### `benchmark`
+
+```bash
+kalimind benchmark
+kalimind benchmark --model llama3:8b --json
+```
+
+Benchmarks the selected or named local model. If no model backend is reachable,
+it reports the failure and runs a clearly labelled synthetic CPU micro-benchmark;
+that result is not model performance. Measured results are written to the local
+benchmark history and include a note that results depend on hardware, model and
+load.
+
+## 🧰 Tool registry
+
+```bash
+kalimind tools list
+kalimind tools list --category network
+kalimind tools list --installed
+kalimind tools search "firewall"
+kalimind tools info apt-get
+kalimind tools refresh
+```
+
+| Subcommand | Details |
+|---|---|
+| `list` | Lists registered tools with category, status (`adapter` or `documentation-only`) and version. `--category` filters; `--installed` keeps only tools whose executable is currently available. |
+| `search QUERY` | Searches tool names, aliases and descriptions. |
+| `info TOOL` | Shows every action, its risk level, whether it requires sudo, its argument schema and any documentation source. `TOOL` may be an alias such as `apt-get` or `docker`. |
+| `refresh` | Rebuilds the registry from PATH/package metadata, replaces the registry and agent, and reports the old and new entry counts. |
+
+Discovery is read-only. A discovered executable is registered as
+`documentation-only`; it is never executed merely because it was found. Execution
+requires an adapter with an explicit action contract.
+
+## 🤖 Models
+
+```bash
+kalimind models list
+kalimind models select llama3:8b
+kalimind models info llama3:8b
+kalimind models benchmark llama3:8b
+```
+
+- `list` shows models discovered from local backends, including size, family,
+  quantization and whether each is currently selected.
+- `select` persists the choice to the configuration file; the current session is
+  unchanged.
+- `info` queries available backends for model metadata such as family and
+  context length.
+- `benchmark` measures generation throughput locally. Results are hardware- and
+  load-dependent and are not cross-machine comparisons.
+
+Non-runnable GGUF files discovered on disk are listed as documentation-only; they
+are not selected for generation unless a server or reviewed loader makes them
+runnable.
+
+## 🧠 Memory
+
+```bash
+kalimind memory list
+kalimind memory search "DNS resolver"
+kalimind memory stats
+kalimind memory export memories.json
+kalimind memory delete mem-000123
+kalimind memory clear
+```
+
+| Subcommand | Details |
+|---|---|
+| `list` | Lists stored records with ID, category, confidence and title; `--limit` controls the number shown (default 20). |
+| `search QUERY` | Retrieves relevant records and prints the formatted retrieval context; `--limit` controls retrieval depth (default 10). |
+| `stats` | Reports total entries, per-category counts and feedback-entry count. |
+| `export DESTINATION` | Writes a JSON export of memory records. |
+| `delete MEMORY_ID` | Deletes one record; returns an error if it does not exist. |
+| `clear` | Deletes all records after an interactive confirmation. |
+
+Memory is local-only. Content is sanitized and redacted before persistence; a
+stored command is historical data and is not trusted for execution.
+
+## 🕓 History and audit
+
+```bash
+kalimind history --limit 10
+kalimind history --json
+kalimind audit --limit 10
+kalimind audit --json
+```
+
+`history` lists recent task records with task ID, status, objective, mode,
+timestamp and step details. `audit` prints recent structured audit events with
+timestamp, event name and a bounded JSON summary of remaining fields. Audit
+logging is best-effort and append-only by convention; it is not a
+cryptographically tamper-proof ledger.
+
+## ⚙️ Configuration
+
+```bash
+kalimind config path
+kalimind config show
+kalimind config set inference.model qwen3:8b
+kalimind config set execution.max_task_steps 8
+```
+
+- `path` prints the active configuration file path.
+- `show` prints the effective configuration as JSON.
+- `set KEY VALUE` parses `VALUE` as JSON when possible (so `true`, `8`, `0.5` and
+  quoted strings work), validates the resulting configuration, and writes it back
+  to the same file. Invalid or forbidden settings are rejected.
+
+Security-sensitive settings such as `execution.shell`,
+`execution.allow_arbitrary_shell`, `security.disable_policy`,
+`security.allow_prompt_injection` and `privacy.telemetry_enabled` are forbidden
+and cannot be enabled through configuration.
+
+## 🧭 Planning and execution
+
+### `plan`
+
+```bash
+kalimind plan "check my NVIDIA GPU"
+kalimind plan "install nmap" --mode plan
+kalimind plan --json "why is my internet down?"
+```
+
+`plan` uses non-executing planning mode by default. It prints each numbered step,
+its risk level, the command that would be run (or `(no command)` for explanatory
+steps) and any verification description. `--mode` can override the mode, but
+planning output remains non-executing unless the selected mode explicitly
+executes commands.
+
+### `ask`
+
+```bash
+kalimind ask "what is using port 80?"
+kalimind ask "why is my disk full?" --mode plan
+```
+
+`ask` defaults to `chat` mode: it explains the request and returns a proposed
+plan without executing it. `--mode plan` produces the same planning view without
+execution.
+
+### `run`
+
+```bash
+kalimind run "check disk usage"
+kalimind run "install nmap"
+kalimind run "check my GPU" --dry-run
+kalimind run "restart nginx" --yes
+kalimind run "restart nginx" --yes --allow-high
+```
+
+`run` defaults to `interactive` mode. Each step is shown with its status and exit
+code; state-changing steps invoke the approval prompt. `--dry-run` produces a
+report with `verified=False` for postcondition probes and never spawns a process.
+`--yes` auto-approves `LOW` and `MEDIUM` steps; `--allow-high` additionally
+auto-approves `HIGH` steps. High-risk operations are never approved implicitly by
+model output.
+
+### `chat`
+
+```bash
+kalimind chat
+kalimind chat --mode plan
+kalimind chat --dry-run
+```
+
+Starts an interactive `kalimind>` prompt. Slash commands control the session:
+
+| Slash command | Effect |
+|---|---|
+| `/help` | List available slash commands |
+| `/clear` | Clear the terminal display |
+| `/status` | Show system status |
+| `/model [name]` | Show the active model or select a new one |
+| `/models` | List discovered models |
+| `/memory` | Show memory statistics |
+| `/tools` | List registered tools |
+| `/history` | Show recent tasks |
+| `/config` | Show key configuration values |
+| `/mode MODE` | Change the execution mode for subsequent requests |
+| `/plan` | Make the next request plan-only |
+| `/stop` | Request cancellation of the current bounded step |
+| `/debug` | Toggle debug output |
+| `/doctor` | Run diagnostics |
+| `/audit` | Show recent audit events |
+| `/exit`, `/quit`, `/q` | Leave the session |
+
+Natural-language messages in `chat` use the selected mode. In `interactive`
+mode, state-changing steps still request approval.
+
+## 🖥️ TUI
+
+```bash
+kalimind tui
+```
+
+Launches the optional Textual interface. Textual is not installed by default;
+when it is absent, the command exits with a clear message explaining that the
+`tui` extra is required. The TUI provides chat, system, tools, models, memory and
+audit screens plus keyboard shortcuts.
+
+## 📄 JSON output
+
+`--json` is available on commands that produce structured data. Some subcommands
+also accept `--json` after the subcommand (for example `kalimind status --json`).
+JSON output is emitted as a single indented object or array and is suitable for
+scripts; it never includes credentials because redaction is applied before
+persistence and display.
+
+## 🧯 Safety notes
+
+- Planning and explanation modes never execute commands.
+- Execution is always argument-vector based; shell operators are rejected.
+- Model-generated text cannot change a command’s risk level or grant approval.
+- `HIGH` risk operations require explicit approval unless `--allow-high` is
+  combined with `--yes`.
+- `--dry-run` is the safest way to inspect a plan; it reports probe results as
+  unverified rather than claiming success.

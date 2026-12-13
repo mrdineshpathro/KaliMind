@@ -133,21 +133,41 @@ require explicit approval. Use `--yes` only after reviewing the plan.
 
 ### 🧾 Command cheat sheet
 
-| Command | What it does |
-|---|---|
-| `kalimind version` | Prints version and environment metadata |
-| `kalimind status` | Summarises OS, registry, memory, inference and policy state |
-| `kalimind doctor` | Runs read-only diagnostics; reports warnings for optional backends |
-| `kalimind plan TEXT` | Prints a proposed plan without executing it |
-| `kalimind ask TEXT` | Explains a request and prints its proposed plan |
-| `kalimind run TEXT` | Executes a plan; `--dry-run` skips execution |
-| `kalimind chat` | Interactive session with `/help`, `/status`, `/tools`, `/models`, `/memory`, `/audit` |
-| `kalimind tui` | Launches the optional Textual interface |
-| `kalimind tools list|info` | Inspects the registry; `info` accepts aliases |
-| `kalimind models ...` | Lists, selects, inspects or benchmarks local models |
-| `kalimind memory ...` | Lists, searches, exports, deletes or clears local memory |
-| `kalimind history` / `audit` | Reviews task reports and audit events |
-| `kalimind config get|set|path` | Reads or updates validated configuration |
+| Command | Purpose | Key options |
+|---|---|---|
+| `kalimind version` | Version and environment metadata | `--json` |
+| `kalimind status` | OS, CPU/RAM/GPU, model, registry and memory state | `--json` |
+| `kalimind doctor` | Read-only diagnostics for optional backends | `--json` |
+| `kalimind benchmark` | Measure local model throughput; synthetic CPU fallback | `--model`, `--json` |
+| `kalimind plan TEXT` | Print a non-executing plan | `--mode` |
+| `kalimind ask TEXT` | Explain a request and show the proposed plan | `--mode` |
+| `kalimind run TEXT` | Execute a plan with per-step approval | `--mode`, `--yes`, `--allow-high`, `--dry-run` |
+| `kalimind chat` | Interactive session with slash commands | `--mode`, `--yes`, `--dry-run` |
+| `kalimind tui` | Optional Textual interface | — |
+| `kalimind tools list` | List registry entries | `--category`, `--installed` |
+| `kalimind tools search QUERY` | Search names, aliases and descriptions | — |
+| `kalimind tools info TOOL` | Show actions, risk, sudo requirement and arguments | Accepts aliases |
+| `kalimind tools refresh` | Re-scan PATH and rebuild the registry | — |
+| `kalimind models list` | List discovered local models | — |
+| `kalimind models select MODEL` | Persist a model selection | — |
+| `kalimind models info MODEL` | Show backend metadata | — |
+| `kalimind models benchmark MODEL` | Benchmark a model | `--json` |
+| `kalimind memory list` | List stored memories | `--limit` |
+| `kalimind memory search QUERY` | Retrieve matching memories | `--limit` |
+| `kalimind memory stats` | Counts by category and feedback | — |
+| `kalimind memory export FILE` | Export records to JSON | — |
+| `kalimind memory delete ID` | Delete one record | — |
+| `kalimind memory clear` | Delete all records after confirmation | — |
+| `kalimind history` | Recent task reports | `--limit`, `--json` |
+| `kalimind audit` | Recent audit events | `--limit`, `--json` |
+| `kalimind config path` | Show the active config path | — |
+| `kalimind config show` | Print effective configuration | — |
+| `kalimind config set KEY VALUE` | Validate and persist one setting | JSON scalar values |
+
+Global flags such as `--yes`, `--allow-high`, `--dry-run`, `--mode`,
+`--config`, `--no-banner` and `--json` are placed before the subcommand. See
+[`docs/CLI.md`](docs/CLI.md) for full argument details, execution-mode semantics,
+slash commands and exit codes.
 
 ---
 
