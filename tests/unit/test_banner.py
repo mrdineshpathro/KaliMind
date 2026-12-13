@@ -7,7 +7,7 @@ from kalimind.banner import render_banner
 
 def _info() -> dict[str, str]:
     return {
-        "version": "0.1.0",
+        "version": "0.2.0",
         "os": "Kali Linux 2025.1",
         "kernel": "6.12.0-kali",
         "username": "tester",
@@ -26,7 +26,7 @@ def test_banner_includes_version_and_os() -> None:
     rendered = render_banner(_info(), color=False)
     assert "KALIMIND" in rendered
     assert "Kali" in rendered
-    assert "0.1.0" in rendered
+    assert "0.2.0" in rendered
 
 
 def test_banner_handles_missing_model() -> None:

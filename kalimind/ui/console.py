@@ -211,23 +211,45 @@ class Console:
             return default
         return answer or default
 
-    def ask_choice(self, question: str, choices: Sequence[str], *, default: int = 0) -> int:
+    def ask_choice(
+        self,
+        question: str,
+        choices: Sequence[str],
+        *,
+        default: int = 0,
+        required: bool = False,
+    ) -> Optional[int]:
+        """Prompt for a numbered choice.
+
+        ``required`` makes the prompt fail closed: when input is unavailable
+        (closed stdin or an interrupted prompt) it returns ``None`` instead of
+        silently selecting the default option.
+        """
+        if not choices:
+            return None
         for index, choice in enumerate(choices, start=1):
             print(f"  {index}. {choice}")
-        try:
-            answer = input(f"{question} [1-{len(choices)}] (default {default + 1}): ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
+        while True:
+            try:
+                answer = input(f"{question} [1-{len(choices)}] (default {default + 1}): ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return None if required else default
+            if not answer:
+                return default
+            try:
+                index = int(answer) - 1
+            except ValueError:
+                if required:
+                    print("Please enter a number from the list.")
+                    continue
+                return default
+            if 0 <= index < len(choices):
+                return index
+            if required:
+                print(f"Please enter a number between 1 and {len(choices)}.")
+                continue
             return default
-        if not answer:
-            return default
-        try:
-            index = int(answer) - 1
-        except ValueError:
-            return default
-        if 0 <= index < len(choices):
-            return index
-        return default
 
     def approval_screen(self, request: ApprovalRequest) -> bool:
         self.blank()

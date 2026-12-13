@@ -30,6 +30,12 @@ not Kali Linux. Therefore:
 - Audit logs are append-only by convention, not cryptographically tamper-proof.
 - The sudo broker uses the system sudo policy; KaliMind does not replace or
   weaken it.
+- The updater downloads a tagged source archive from GitHub and installs it
+  with pip after explicit approval. It does not verify detached signatures or
+  checksums; HTTPS and GitHub release metadata are the only provenance checks.
+- `kalimind update` requires a reachable GitHub API and a writable Python
+  environment. A failed install leaves the previously installed version in
+  place, but pip may partially update files before reporting an error.
 - Prompt-injection defenses are structural (no authority in model text), not a
   claim that every malicious string is detected.
 

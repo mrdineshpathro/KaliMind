@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="KaliMind AI logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="0.55" stop-color="#0b1a31"/>
+      <stop offset="1" stop-color="#0d2a2a"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.55" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#a7f3d0"/>
+    </linearGradient>
+    <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M72 384h368" stroke="#1e3a5f" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <path d="M96 400h320" stroke="#16324f" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+
+  <path d="M256 78c-64 0-112 34-112 78 0 40 26 66 48 94l62-34 62 34c22-28 48-54 48-94 0-44-48-78-112-78z"
+        fill="none" stroke="url(#shield)" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M256 96c-48 0-84 26-84 58 0 27 19 46 36 67l46-27 46 27c17-21 36-40 36-67 0-32-36-58-84-58z"
+        fill="#081525" fill-opacity="0.72" stroke="#0f3b46" stroke-width="2"/>
+
+  <path d="M196 262l58 62 58-62" fill="none" stroke="#7dd3fc" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M196 262h120" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round"/>
+  <path d="M316 262v124" fill="none" stroke="#a7f3d0" stroke-width="12" stroke-linecap="round"/>
+
+  <circle cx="196" cy="386" r="12" fill="url(#node)"/>
+  <circle cx="256" cy="386" r="12" fill="url(#node)"/>
+  <circle cx="316" cy="386" r="12" fill="url(#node)"/>
+  <path d="M208 386h32M268 386h32" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+  <circle cx="126" cy="126" r="5" fill="#22d3ee" opacity="0.8"/>
+  <circle cx="386" cy="118" r="4" fill="#34d399" opacity="0.75"/>
+  <circle cx="392" cy="388" r="5" fill="#67e8f9" opacity="0.7"/>
+  <circle cx="112" cy="390" r="4" fill="#a7f3d0" opacity="0.65"/>
+  <path d="M126 126l44 34M386 118l-28 58M392 388l-46 4M112 390l28-40" stroke="#1e3a5f" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+</svg>

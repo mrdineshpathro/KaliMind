@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from kalimind.banner import collect_banner_info, render_banner
 from kalimind.config.loader import ConfigError, load_config, save_config, set_key, validate
@@ -30,6 +30,7 @@ from kalimind.security.policy import ExecutionMode
 from kalimind.system.diagnostics import overall_status, run_diagnostics
 from kalimind.system.hardware import SystemInfo, collect, is_supported_kali
 from kalimind.system.network import NetworkInspector, NetworkReport
+from kalimind.system.updater import check_for_update, install_release
 from kalimind.tools.bootstrap import build_default_registry
 from kalimind.utils.logging import configure_logging, get_logger
 from kalimind.utils.paths import (
@@ -42,7 +43,7 @@ from kalimind.utils.paths import (
 
 LOGGER = get_logger("cli")
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 @dataclass
@@ -243,6 +244,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-high", action="store_true")
     run.add_argument("--dry-run", action="store_true")
 
+    update = sub.add_parser("update", help="Check for a newer release and install it.")
+    update.add_argument("--check", action="store_true", help="Only report whether a newer release exists.")
+    update.add_argument("--json", action="store_true", dest="json_output", help="Emit machine-readable JSON.")
+    update.add_argument("--yes", action="store_true", default=argparse.SUPPRESS, help="Install without prompting.")
+
     status = sub.add_parser("status", help="Show system, model and registry status.")
     status.add_argument("--json", action="store_true", dest="json_output")
 
@@ -268,8 +274,11 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument("--json", action="store_true", dest="json_output")
     models_sub = models.add_subparsers(dest="models_command")
     models_sub.add_parser("list", help="List discovered models.")
-    models_select = models_sub.add_parser("select", help="Select a model for future sessions.")
-    models_select.add_argument("model")
+    models_select = models_sub.add_parser(
+        "select",
+        help="Select a model for future sessions (prompts when MODEL is omitted).",
+    )
+    models_select.add_argument("model", nargs="?", help="Model name; omit to choose interactively from discovered models.")
     models_info = models_sub.add_parser("info", help="Show model metadata.")
     models_info.add_argument("model")
     models_bench = models_sub.add_parser("benchmark", help="Benchmark a model.")
@@ -287,7 +296,7 @@ def build_parser() -> argparse.ArgumentParser:
     memory_export = memory_sub.add_parser("export", help="Export memories to a JSON file.")
     memory_export.add_argument("destination")
     memory_delete = memory_sub.add_parser("delete", help="Delete one memory by id.")
-    memory_delete.add_argument("memory_id", type=int)
+    memory_delete.add_argument("memory_id", type=str)
     memory_sub.add_parser("clear", help="Delete all memories (asks for confirmation).")
     memory_sub.add_parser("stats", help="Show memory statistics.")
 
@@ -331,6 +340,55 @@ def cmd_version(args: argparse.Namespace, runtime: Runtime) -> int:
         for key, value in payload.items():
             print(f"{key + ':':<12}{value}")
     return 0
+
+
+def cmd_update(args: argparse.Namespace, runtime: Runtime) -> int:
+    info = check_for_update()
+    if getattr(args, "json_output", False) or getattr(args, "json", False):
+        payload = info.to_dict()
+        payload["updated"] = False
+        if info.error:
+            _emit_json(payload)
+            return 1
+        if not info.available or getattr(args, "check", False):
+            _emit_json(payload)
+            return 0
+        if not getattr(args, "yes", False):
+            payload["message"] = "Update available; rerun with --yes to install."
+            _emit_json(payload)
+            return 0
+        ok, message = install_release(info.latest_version, tag=info.release_tag)
+        payload["updated"] = ok
+        payload["message"] = message
+        _emit_json(payload)
+        return 0 if ok else 1
+
+    if info.error:
+        print(runtime.console.error(info.error))
+        return 1
+    if not info.available:
+        print(runtime.console.success(f"KaliMind AI is up to date (v{info.current_version})."))
+        return 0
+
+    print(runtime.console.info(f"KaliMind AI v{info.latest_version} is available (current v{info.current_version})."))
+    if info.published_at:
+        print(runtime.console.muted(f"Released: {info.published_at}"))
+    for line in info.notes.splitlines()[:8]:
+        print(runtime.console.muted(line))
+    if getattr(args, "check", False):
+        print(runtime.console.info(f"Release notes: {info.release_url}"))
+        return 0
+    if not getattr(args, "yes", False):
+        if not runtime.console.ask_yes_no("Update now?"):
+            print(runtime.console.info("Update cancelled; configuration unchanged."))
+            return 0
+
+    ok, message = install_release(info.latest_version, tag=info.release_tag)
+    if ok:
+        print(runtime.console.success(message))
+        return 0
+    print(runtime.console.error(message))
+    return 1
 
 
 def cmd_status(args: argparse.Namespace, runtime: Runtime) -> int:
@@ -552,6 +610,21 @@ def tool_to_dict(tool: Any) -> Dict[str, Any]:
     }
 
 
+def _model_choice_labels(models: Sequence[Any]) -> List[str]:
+    """Build readable labels for the interactive model picker."""
+    labels: List[str] = []
+    for model in models:
+        details = []
+        if model.quantization:
+            details.append(model.quantization)
+        if model.size_gb is not None:
+            details.append(f"{model.size_gb:.2f} GiB")
+        if model.backend:
+            details.append(model.backend)
+        labels.append(f"{model.name} ({', '.join(details)})" if details else model.name)
+    return labels
+
+
 def cmd_models(args: argparse.Namespace, runtime: Runtime) -> int:
     command = getattr(args, "models_command", None)
     if command == "list":
@@ -566,7 +639,7 @@ def cmd_models(args: argparse.Namespace, runtime: Runtime) -> int:
             )
             return 0
         if not models:
-            runtime.console.warning("No local models discovered. Install a model with your backend (for example `ollama pull qwen2.5-coder:3b`).")
+            print(runtime.console.warning("No local models discovered. Install a model with your backend (for example `ollama pull qwen2.5-coder:3b`)."))
             return 0
         runtime.console.table(
             ["Model", "Backend", "Size", "Family", "Quant", "Selected"],
@@ -584,14 +657,36 @@ def cmd_models(args: argparse.Namespace, runtime: Runtime) -> int:
         )
         return 0
     if command == "select":
-        model = getattr(args, "model", "")
-        if not runtime.models.discover():
-            runtime.console.error("No local models discovered.")
-            return 1
+        requested = (getattr(args, "model", "") or "").strip()
+        models = runtime.models.discover()
+        if requested:
+            if not models:
+                print(runtime.console.error("No local models discovered."))
+                return 1
+            model = requested
+        else:
+            runnable = [item for item in models if item.runnable]
+            if not runnable:
+                print(
+                    runtime.console.error(
+                        "No runnable local models discovered. GGUF files remain documentation-only "
+                        "until a server or reviewed loader is configured."
+                    )
+                )
+                return 1
+            index = runtime.console.ask_choice(
+                "Which model should be used?",
+                _model_choice_labels(runnable),
+                required=True,
+            )
+            if index is None:
+                print(runtime.console.error("No model selected; configuration unchanged."))
+                return 1
+            model = runnable[index].name
         if runtime.models.switch_model(model):
-            runtime.console.success(f"Selected '{model}'. New sessions will use it; current session unchanged.")
+            print(runtime.console.success(f"Selected '{model}'. New sessions will use it; current session unchanged."))
             return 0
-        runtime.console.error("Could not persist the model selection.")
+        print(runtime.console.error("Could not persist the model selection."))
         return 1
     if command == "info":
         model = getattr(args, "model", "")
@@ -657,7 +752,14 @@ def cmd_memory(args: argparse.Namespace, runtime: Runtime) -> int:
         runtime.console.success(f"Exported {runtime.memory.count()} memory entries to {target}")
         return 0
     if command == "delete":
-        memory_id = getattr(args, "memory_id", 0)
+        raw_id = str(getattr(args, "memory_id", "")).strip()
+        if raw_id.startswith("mem-"):
+            raw_id = raw_id[4:]
+        try:
+            memory_id = int(raw_id)
+        except ValueError:
+            runtime.console.error("Memory id must be numeric or a mem-... identifier.")
+            return 2
         if runtime.memory.delete_memory(memory_id):
             runtime.console.success(f"Deleted memory {memory_id}.")
             return 0
@@ -896,7 +998,8 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
             if _handle_slash(runtime, prompt, state) is False:
                 break
             continue
-        mode = state.get("mode") or "interactive"
+        plan_only = state.pop("plan_next", False)
+        mode = "plan" if plan_only else (state.get("mode") or "interactive")
         cancel = threading.Event() if state.pop("cancel", False) else None
         dry_run = bool(getattr(args, "dry_run", False))
         try:
@@ -922,8 +1025,6 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
                 runtime.memory.add_turn(runtime.session_id, "assistant", response.text[:4000])
             except Exception:
                 pass
-        if state.pop("plan_next", False):
-            console.info("Plan-only mode is not persistent; use `kalimind plan` for one-off plans.")
     return 0
 
 
@@ -999,7 +1100,7 @@ Usage:
   kalimind plan "install VLC"
   kalimind run "check my NVIDIA GPU"
   kalimind tui
-  kalimind status | doctor | benchmark
+  kalimind status | doctor | benchmark | update
   kalimind tools list|search|info|refresh
   kalimind models list|select|info|benchmark
   kalimind memory list|search|export|clear|stats
@@ -1071,6 +1172,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_doctor(args, runtime)
         if command == "benchmark":
             return cmd_benchmark(args, runtime)
+        if command == "update":
+            return cmd_update(args, runtime)
         if command == "tools":
             return cmd_tools(args, runtime)
         if command == "models":
