@@ -1,0 +1,104 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kalimind-ai"
+version = "0.1.0"
+description = "Local-first autonomous terminal intelligence agent for Kali Linux"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Dinesh Pathro" }]
+maintainers = [{ name = "Dinesh Pathro" }]
+keywords = ["kali", "linux", "agent", "ollama", "llama.cpp", "terminal", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Systems Administration",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["rich>=13.0"]
+config = ["PyYAML>=6.0"]
+tui = ["textual>=0.80"]
+inference = ["numpy>=1.24"]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+    "mypy>=1.8",
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+kalimind = "kalimind.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/mrdineshpathro/KaliMind-AI"
+Repository = "https://github.com/mrdineshpathro/KaliMind-AI"
+Issues = "https://github.com/mrdineshpathro/KaliMind-AI/issues"
+
+[tool.setuptools.packages.find]
+include = ["kalimind*"]
+
+[tool.setuptools.package-data]
+kalimind = ["py.typed"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+# The project targets Python 3.9, where ``Optional``/``List`` annotations are
+# intentional; ``from __future__ import annotations`` keeps them readable.
+# The listed rules are either stylistic or intentionally handled inline.
+ignore = [
+    "E501",
+    "UP006",
+    "UP045",
+    "UP035",
+    "S110",
+    "S310",
+    "S608",
+    "SIM102",
+    "SIM105",
+    "S101",
+    "S603",
+    "S607",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.10"
+check_untyped_defs = true
+disallow_untyped_defs = false
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+exclude = ["build", "dist"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: long-running tests",
+    "integration: integration tests",
+    "security: security regression tests",
+]
