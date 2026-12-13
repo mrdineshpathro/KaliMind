@@ -30,6 +30,7 @@ from kalimind.security.policy import ExecutionMode
 from kalimind.system.diagnostics import overall_status, run_diagnostics
 from kalimind.system.hardware import SystemInfo, collect, is_supported_kali
 from kalimind.system.network import NetworkInspector, NetworkReport
+from kalimind.system.updater import check_for_update, install_release
 from kalimind.tools.bootstrap import build_default_registry
 from kalimind.utils.logging import configure_logging, get_logger
 from kalimind.utils.paths import (
@@ -243,6 +244,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-high", action="store_true")
     run.add_argument("--dry-run", action="store_true")
 
+    update = sub.add_parser("update", help="Check for a newer release and install it.")
+    update.add_argument("--check", action="store_true", help="Only report whether a newer release exists.")
+    update.add_argument("--json", action="store_true", dest="json_output", help="Emit machine-readable JSON.")
+    update.add_argument("--yes", action="store_true", default=argparse.SUPPRESS, help="Install without prompting.")
+
     status = sub.add_parser("status", help="Show system, model and registry status.")
     status.add_argument("--json", action="store_true", dest="json_output")
 
@@ -334,6 +340,55 @@ def cmd_version(args: argparse.Namespace, runtime: Runtime) -> int:
         for key, value in payload.items():
             print(f"{key + ':':<12}{value}")
     return 0
+
+
+def cmd_update(args: argparse.Namespace, runtime: Runtime) -> int:
+    info = check_for_update()
+    if getattr(args, "json_output", False) or getattr(args, "json", False):
+        payload = info.to_dict()
+        payload["updated"] = False
+        if info.error:
+            _emit_json(payload)
+            return 1
+        if not info.available or getattr(args, "check", False):
+            _emit_json(payload)
+            return 0
+        if not getattr(args, "yes", False):
+            payload["message"] = "Update available; rerun with --yes to install."
+            _emit_json(payload)
+            return 0
+        ok, message = install_release(info.latest_version)
+        payload["updated"] = ok
+        payload["message"] = message
+        _emit_json(payload)
+        return 0 if ok else 1
+
+    if info.error:
+        print(runtime.console.error(info.error))
+        return 1
+    if not info.available:
+        print(runtime.console.success(f"KaliMind AI is up to date (v{info.current_version})."))
+        return 0
+
+    print(runtime.console.info(f"KaliMind AI v{info.latest_version} is available (current v{info.current_version})."))
+    if info.published_at:
+        print(runtime.console.muted(f"Released: {info.published_at}"))
+    for line in info.notes.splitlines()[:8]:
+        print(runtime.console.muted(line))
+    if getattr(args, "check", False):
+        print(runtime.console.info(f"Release notes: {info.release_url}"))
+        return 0
+    if not getattr(args, "yes", False):
+        if not runtime.console.ask_yes_no("Update now?"):
+            print(runtime.console.info("Update cancelled; configuration unchanged."))
+            return 0
+
+    ok, message = install_release(info.latest_version)
+    if ok:
+        print(runtime.console.success(message))
+        return 0
+    print(runtime.console.error(message))
+    return 1
 
 
 def cmd_status(args: argparse.Namespace, runtime: Runtime) -> int:
@@ -1045,7 +1100,7 @@ Usage:
   kalimind plan "install VLC"
   kalimind run "check my NVIDIA GPU"
   kalimind tui
-  kalimind status | doctor | benchmark
+  kalimind status | doctor | benchmark | update
   kalimind tools list|search|info|refresh
   kalimind models list|select|info|benchmark
   kalimind memory list|search|export|clear|stats
@@ -1117,6 +1172,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return cmd_doctor(args, runtime)
         if command == "benchmark":
             return cmd_benchmark(args, runtime)
+        if command == "update":
+            return cmd_update(args, runtime)
         if command == "tools":
             return cmd_tools(args, runtime)
         if command == "models":

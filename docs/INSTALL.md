@@ -29,6 +29,20 @@ Options:
 | `--dry-run` | Print the planned actions and exit |
 | `--yes` | Skip the confirmation prompt |
 
+## Updating
+
+For a source checkout, update the repository and rerun the installer:
+
+```bash
+git pull --ff-only
+./scripts/install.sh --prefix "$HOME/.local" --extras config,ui
+```
+
+For a pip-installed copy, `kalimind update` checks the latest GitHub release and,
+after confirmation, installs the tagged source archive into the active
+interpreter. See the Updates section in [CLI.md](CLI.md) for the prompt,
+`--check`, `--yes` and `--json` behavior.
+
 ## Development install
 
 ```bash

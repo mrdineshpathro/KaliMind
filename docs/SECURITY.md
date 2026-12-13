@@ -42,3 +42,6 @@ engine, the approval flag or the command vector.
   ledger. Disk failure is logged, not fatal.
 - Network probes are read-only diagnostics. They do not change firewall rules;
   firewall mutation actions are high risk and require approval.
+- `kalimind update` is an explicit, user-approved package operation. It never
+  uses sudo and never writes configuration or memory, but it does execute the
+  build tooling shipped in the selected release archive.

@@ -160,6 +160,40 @@ Non-runnable GGUF files discovered on disk are listed as documentation-only; the
 are not selected for generation unless a server or reviewed loader makes them
 runnable.
 
+## ⬆️ Updates
+
+```bash
+kalimind update --check
+kalimind update
+kalimind --yes update
+kalimind update --json --check
+```
+
+- `update` queries the latest GitHub release for
+  `mrdineshpathro/KaliMind` and compares its tag with the installed version.
+- When the installed version is current, it prints `up to date` and exits `0`.
+- When a newer release exists, it prints both versions, the release date and the
+  first lines of the release notes, then asks `Update now? [y/N]`. Declining
+  exits `0` and changes nothing.
+- On approval, KaliMind downloads the tagged source archive and runs
+  `pip install --upgrade --no-deps --no-input` in the active interpreter. It
+  does not use sudo, does not edit configuration or memory, and does not
+  install new dependency versions.
+- `--check` reports the comparison without prompting or installing.
+- `--json` emits `current_version`, `latest_version`, `update_available`,
+  `release_url`, `published_at`, `notes` and `error`. In JSON mode the command
+  does not prompt unless `--yes` is also supplied; the `updated` field reports
+  whether installation succeeded.
+- `--yes` skips the confirmation. It works both as `kalimind --yes update` and
+  as `kalimind update --yes`.
+- Network failures, API rate limits, malformed release metadata and failed
+  pip invocations exit `1` without changing the installation. A release check is
+  not performed silently by unrelated commands.
+
+The updater relies on HTTPS and the GitHub release metadata. It does not verify
+detached signatures or checksums, and installing a source archive executes that
+release's build tooling; review the release notes before approving.
+
 ## 🧠 Memory
 
 ```bash

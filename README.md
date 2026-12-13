@@ -139,6 +139,7 @@ require explicit approval. Use `--yes` only after reviewing the plan.
 | `kalimind status` | OS, CPU/RAM/GPU, model, registry and memory state | `--json` |
 | `kalimind doctor` | Read-only diagnostics for optional backends | `--json` |
 | `kalimind benchmark` | Measure local model throughput; synthetic CPU fallback | `--model`, `--json` |
+| `kalimind update` | Check for a newer release and install it after confirmation | `--check`, `--yes`, `--json` |
 | `kalimind plan TEXT` | Print a non-executing plan | `--mode` |
 | `kalimind ask TEXT` | Explain a request and show the proposed plan | `--mode` |
 | `kalimind run TEXT` | Execute a plan with per-step approval | `--mode`, `--yes`, `--allow-high`, `--dry-run` |
@@ -264,6 +265,15 @@ kalimind tools --json info docker
 
 # Re-scan PATH and package metadata
 kalimind tools refresh
+```
+
+**Updates**
+
+```bash
+kalimind update --check        # report whether a newer release exists
+kalimind update                # show release notes and ask before installing
+kalimind --yes update          # non-interactive update
+kalimind update --json --check # machine-readable status
 ```
 
 **Models**
