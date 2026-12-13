@@ -29,6 +29,7 @@ class UpdateInfo:
 
     current_version: str
     latest_version: str = ""
+    release_tag: str = ""
     available: bool = False
     release_url: str = ""
     published_at: str = ""
@@ -39,6 +40,7 @@ class UpdateInfo:
         return {
             "current_version": self.current_version,
             "latest_version": self.latest_version,
+            "release_tag": self.release_tag,
             "update_available": self.available,
             "release_url": self.release_url,
             "published_at": self.published_at,
@@ -105,6 +107,7 @@ def fetch_latest_release(
         return info
 
     info.latest_version = tag.lstrip("vV")
+    info.release_tag = tag
     info.release_url = str(payload.get("html_url") or REPOSITORY_URL)
     info.published_at = str(payload.get("published_at") or "")
     info.notes = str(payload.get("body") or "").strip()[:2_000]
@@ -125,6 +128,7 @@ def check_for_update(
 def install_release(
     version: str,
     *,
+    tag: Optional[str] = None,
     runner: Optional[Callable[[Sequence[str]], Any]] = None,
 ) -> tuple[bool, str]:
     """Install *version* from the matching GitHub source archive.
@@ -134,7 +138,8 @@ def install_release(
     performing a real installation.
     """
 
-    archive = f"{REPOSITORY_URL}/archive/refs/tags/v{version}.tar.gz"
+    release_tag = tag or f"v{version}"
+    archive = f"{REPOSITORY_URL}/archive/refs/tags/{release_tag}.tar.gz"
     command = [
         sys.executable,
         "-m",

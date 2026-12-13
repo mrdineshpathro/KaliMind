@@ -357,7 +357,7 @@ def cmd_update(args: argparse.Namespace, runtime: Runtime) -> int:
             payload["message"] = "Update available; rerun with --yes to install."
             _emit_json(payload)
             return 0
-        ok, message = install_release(info.latest_version)
+        ok, message = install_release(info.latest_version, tag=info.release_tag)
         payload["updated"] = ok
         payload["message"] = message
         _emit_json(payload)
@@ -383,7 +383,7 @@ def cmd_update(args: argparse.Namespace, runtime: Runtime) -> int:
             print(runtime.console.info("Update cancelled; configuration unchanged."))
             return 0
 
-    ok, message = install_release(info.latest_version)
+    ok, message = install_release(info.latest_version, tag=info.release_tag)
     if ok:
         print(runtime.console.success(message))
         return 0

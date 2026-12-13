@@ -54,6 +54,7 @@ def test_fetch_latest_release_parses_the_release_feed() -> None:
     }
     info = fetch_latest_release(opener=lambda *_args, **_kwargs: FakeResponse(payload))
     assert info.latest_version == "0.2.0"
+    assert info.release_tag == "v0.2.0"
     assert info.available is True
     assert info.release_url.endswith("/v0.2.0")
     assert info.published_at == "2026-12-20T10:00:00Z"
@@ -85,6 +86,18 @@ def test_install_release_uses_the_tagged_source_archive() -> None:
     assert calls[0][-1].endswith("/refs/tags/v0.2.0.tar.gz")
 
 
+def test_install_release_preserves_the_original_tag() -> None:
+    calls: list[list[str]] = []
+
+    def runner(command: list[str]) -> SimpleNamespace:
+        calls.append(command)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    ok, _message = install_release("0.2.0", tag="release-0.2.0", runner=runner)
+    assert ok is True
+    assert calls[0][-1].endswith("/refs/tags/release-0.2.0.tar.gz")
+
+
 def test_install_release_surfaces_pip_failures() -> None:
     def runner(_command: list[str]) -> SimpleNamespace:
         return SimpleNamespace(returncode=1, stdout="", stderr="network unavailable")
@@ -106,7 +119,7 @@ def test_update_asks_before_installing(monkeypatch, capsys) -> None:
     monkeypatch.setattr("builtins.input", lambda *_args, **_kwargs: "y")
     monkeypatch.setattr(
         "kalimind.cli.install_release",
-        lambda version: (True, f"Installed KaliMind AI v{version}."),
+        lambda version, tag=None: (True, f"Installed KaliMind AI v{version}."),
     )
 
     assert cmd_update(Namespace(check=False, yes=False, json_output=False), _runtime()) == 0
@@ -160,7 +173,7 @@ def test_update_reports_network_failures(monkeypatch, capsys) -> None:
 def test_update_reports_install_failures(monkeypatch, capsys) -> None:
     info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True)
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
-    monkeypatch.setattr("kalimind.cli.install_release", lambda _version: (False, "pip failed"))
+    monkeypatch.setattr("kalimind.cli.install_release", lambda _version, tag=None: (False, "pip failed"))
 
     assert cmd_update(Namespace(check=False, yes=True, json_output=False), _runtime()) == 1
     assert "pip failed" in capsys.readouterr().out
