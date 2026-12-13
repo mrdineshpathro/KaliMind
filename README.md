@@ -1,22 +1,33 @@
 <p align="center">
+  <img src="assets/kalimind-logo.svg" width="150" alt="KaliMind AI logo" />
+  <br />
+  <strong>KaliMind AI</strong>
+  <br />
+  <sub>A local-first, offline-capable natural-language terminal agent for Kali Linux.</sub>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Platform-Kali%20Linux-black.svg?style=flat-square" alt="Kali Linux" />
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB.svg?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+" />
+  <img src="https://img.shields.io/badge/Version-0.2.0-blueviolet.svg?style=flat-square" alt="Version 0.2.0" />
   <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/Local--first-Offline%20capable-2ea44f.svg?style=flat-square" alt="Local-first" />
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square" alt="PRs welcome" />
 </p>
 
 <p align="center">
-  <strong>KaliMind AI</strong><br />
-  <sub>A local-first, offline-capable natural-language terminal agent for Kali Linux.</sub>
-</p>
-
-<p align="center">
-  <a href="#quick-start">🚀 Quick start</a> ·
-  <a href="#security-model">🛡️ Security model</a> ·
+  <a href="#quick-start">🚀 Get started</a> ·
+  <a href="#how-it-works">🧭 How it works</a> ·
+  <a href="#commands">💬 Commands</a> ·
+  <a href="#security-model">🛡️ Security</a> ·
   <a href="#tests--verification">✅ Tests</a> ·
   <a href="#documentation">📚 Documentation</a>
 </p>
+
+<blockquote align="center">
+  <strong>Plan first. Approve every change.</strong><br />
+  <sub>Local models · deterministic policy · argv-only execution</sub>
+</blockquote>
 
 ---
 
@@ -40,6 +51,32 @@ KaliMind AI  Request: why is my internet not working?
 
 > 💡 **Plan first, execute later.** `kalimind plan` and `kalimind ask` are
 > read-only. `kalimind run` executes one step at a time in interactive mode.
+
+<a id="how-it-works"></a>
+## 🧭 How it works
+
+KaliMind separates **understanding**, **planning**, **authorization** and
+**execution** so each step can be inspected independently:
+
+1. **Understand** — deterministic intent parsing identifies the request category,
+   relevant entities and whether a clarification is needed.
+2. **Plan** — the planner builds adapter-driven steps with risk levels and, where
+   useful, read-only verification probes.
+3. **Authorize** — the policy engine evaluates each step; state-changing and
+   privileged actions require explicit approval.
+4. **Execute** — approved commands run as argument vectors, never through a shell,
+   with timeout, cancellation and output limits.
+5. **Verify** — an optional postcondition probe checks the result; dry runs skip
+   probes and report `verified=False`.
+6. **Remember** — verified outcomes can be stored locally in SQLite memory after
+   redaction.
+
+```text
+request → intent → plan → policy → argv execution → probe → memory
+```
+
+The language model can explain and suggest. It cannot approve a command, widen
+its risk level or add a step to a plan.
 
 ---
 
@@ -108,6 +145,7 @@ explicitly supplied.
 
 ---
 
+<a id="quick-start"></a>
 ## 🚀 Quick start
 
 ```bash
@@ -131,6 +169,7 @@ kalimind tui                             # optional Textual interface
 package installation, removal, firewall changes and similar state changes—
 require explicit approval. Use `--yes` only after reviewing the plan.
 
+<a id="commands"></a>
 ### 🧾 Command cheat sheet
 
 | Command | Purpose | Key options |
@@ -360,6 +399,7 @@ limitations and untested hardware-dependent paths are documented in
 
 ---
 
+<a id="tests--verification"></a>
 ## ✅ Tests & verification
 
 The suite is hermetic: it mocks sudo, Kali release metadata, Ollama and hardware
@@ -371,13 +411,14 @@ python -m venv /tmp/venv
 /tmp/venv/bin/pytest tests
 ```
 
-As of **2026-12-13**, the suite contains **103 tests** covering:
+As of **2026-12-13**, the suite contains **124 tests** covering:
 
 - 🧭 policy decisions and approval boundaries
 - 🧱 argv-only execution, validation and cancellation
 - 🗺️ planning, verification and dry-run behavior
 - 🗄️ SQLite memory, feedback and persistence
 - 🔐 redaction, audit logging and sudo safety
+- 🤖 interactive model selection and release-check/update behavior
 - ⚙️ configuration, plugins and inference selection
 - 🖥️ TUI smoke tests and end-to-end CLI behavior
 
@@ -400,12 +441,14 @@ tests/
 └── fixtures/        synthetic os-release file
 docs/                architecture, security, CLI, configuration and testing docs
 scripts/             user-local installer and uninstaller
+assets/              brand logo and static artwork
 .github/workflows/   CI quality and security regression gates
 examples/            read-only command examples
 ```
 
 ---
 
+<a id="documentation"></a>
 ## 📚 Documentation
 
 | Guide | Contents |
@@ -417,6 +460,22 @@ examples/            read-only command examples
 | [`docs/CONFIG.md`](docs/CONFIG.md) | Safe defaults, validation and forbidden settings |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test layout and hermetic test strategy |
 | [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) | Explicitly unverified paths |
+
+---
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome. Before opening a PR, run the quality gates
+locally:
+
+```bash
+python -m pytest tests --disable-warnings
+ruff check .
+mypy kalimind --ignore-missing-imports --no-error-summary
+```
+
+Keep changes focused, add tests for behavior changes, and update the relevant
+documentation when commands or configuration change.
 
 ---
 

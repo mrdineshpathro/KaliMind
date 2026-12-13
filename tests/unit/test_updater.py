@@ -47,16 +47,16 @@ def test_version_comparison_handles_tags_and_suffixes() -> None:
 
 def test_fetch_latest_release_parses_the_release_feed() -> None:
     payload = {
-        "tag_name": "v0.2.0",
-        "html_url": "https://github.com/mrdineshpathro/KaliMind/releases/tag/v0.2.0",
+        "tag_name": "v0.3.0",
+        "html_url": "https://github.com/mrdineshpathro/KaliMind/releases/tag/v0.3.0",
         "published_at": "2026-12-20T10:00:00Z",
         "body": "Added the update command.",
     }
     info = fetch_latest_release(opener=lambda *_args, **_kwargs: FakeResponse(payload))
-    assert info.latest_version == "0.2.0"
-    assert info.release_tag == "v0.2.0"
+    assert info.latest_version == "0.3.0"
+    assert info.release_tag == "v0.3.0"
     assert info.available is True
-    assert info.release_url.endswith("/v0.2.0")
+    assert info.release_url.endswith("/v0.3.0")
     assert info.published_at == "2026-12-20T10:00:00Z"
     assert info.notes == "Added the update command."
 

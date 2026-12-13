@@ -13,7 +13,7 @@ from kalimind.utils.paths import config_file, database_file, logs_dir
 DEFAULTS: dict[str, object] = {
     "app": {
         "name": "KaliMind AI",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "startup_banner": True,
     },
     "inference": {
