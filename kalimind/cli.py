@@ -287,7 +287,7 @@ def build_parser() -> argparse.ArgumentParser:
     memory_export = memory_sub.add_parser("export", help="Export memories to a JSON file.")
     memory_export.add_argument("destination")
     memory_delete = memory_sub.add_parser("delete", help="Delete one memory by id.")
-    memory_delete.add_argument("memory_id", type=int)
+    memory_delete.add_argument("memory_id", type=str)
     memory_sub.add_parser("clear", help="Delete all memories (asks for confirmation).")
     memory_sub.add_parser("stats", help="Show memory statistics.")
 
@@ -657,7 +657,14 @@ def cmd_memory(args: argparse.Namespace, runtime: Runtime) -> int:
         runtime.console.success(f"Exported {runtime.memory.count()} memory entries to {target}")
         return 0
     if command == "delete":
-        memory_id = getattr(args, "memory_id", 0)
+        raw_id = str(getattr(args, "memory_id", "")).strip()
+        if raw_id.startswith("mem-"):
+            raw_id = raw_id[4:]
+        try:
+            memory_id = int(raw_id)
+        except ValueError:
+            runtime.console.error("Memory id must be numeric or a mem-... identifier.")
+            return 2
         if runtime.memory.delete_memory(memory_id):
             runtime.console.success(f"Deleted memory {memory_id}.")
             return 0

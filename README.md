@@ -169,6 +169,152 @@ Global flags such as `--yes`, `--allow-high`, `--dry-run`, `--mode`,
 [`docs/CLI.md`](docs/CLI.md) for full argument details, execution-mode semantics,
 slash commands and exit codes.
 
+### ▶️ Examples
+
+Start with read-only commands. The examples below assume a supported Kali host;
+a missing optional tool is reported as unavailable rather than guessed at.
+
+**Inspect the environment**
+
+```bash
+kalimind version
+kalimind --json version
+kalimind status
+kalimind status --json
+kalimind doctor
+kalimind --json doctor
+```
+
+**Plan before running**
+
+```bash
+# Explain a request and print the proposed plan
+kalimind plan "check my NVIDIA GPU"
+
+# Same idea for a question rather than a command request
+kalimind ask "why is my internet not working?"
+
+# Machine-readable plan
+kalimind --json plan "show disk usage"
+
+# Machine-readable explanation (global --json before ask)
+kalimind --json ask "what is using port 80?"
+```
+
+**Execute with approval gates**
+
+```bash
+# See exactly what would run; no process is spawned
+kalimind run "show disk usage" --dry-run
+
+# Machine-readable dry-run report
+kalimind --json run "show disk usage" --dry-run
+
+# Interactive execution: read-only steps run, changes ask for approval
+kalimind run "show disk usage"
+
+# Auto-approve LOW and MEDIUM steps; HIGH steps still prompt
+kalimind run "show disk usage" --yes
+
+# Also auto-approve HIGH steps (use only after reviewing the plan)
+kalimind run "install nmap" --yes --allow-high
+```
+
+`--dry-run` reports postcondition probes as unverified rather than claiming
+success. A high-risk command such as `install` is not approved by `--yes` alone.
+
+**Interactive chat**
+
+```bash
+kalimind chat
+kalimind chat --mode plan
+kalimind chat --dry-run
+```
+
+Inside `chat`, use `/help` for the full list. Common commands:
+
+```text
+/status          show system status
+/model           show the active model
+/model qwen3:8b  select a model for future sessions
+/mode plan       switch subsequent requests to planning mode
+/plan            make the next request plan-only
+/tools           list registered tools
+/memory          show memory statistics
+/audit           show recent audit events
+/exit            leave the session
+```
+
+**Tool registry**
+
+```bash
+# List all registry entries
+kalimind tools list
+
+# Filter by category or installed availability
+kalimind tools list --category network
+kalimind tools list --installed
+
+# Search names, aliases and descriptions
+kalimind tools search "firewall"
+
+# Inspect an adapter; aliases such as apt-get are accepted
+kalimind tools info apt-get
+kalimind tools --json info docker
+
+# Re-scan PATH and package metadata
+kalimind tools refresh
+```
+
+**Models**
+
+```bash
+kalimind models list
+kalimind models --json list
+kalimind models select llama3:8b
+kalimind models info llama3:8b
+kalimind models benchmark llama3:8b
+kalimind models benchmark llama3:8b --json
+```
+
+**Local memory**
+
+```bash
+kalimind memory list
+kalimind memory list --limit 10
+kalimind memory search "DNS resolver"
+kalimind memory search "disk pressure" --limit 5
+kalimind memory stats
+kalimind memory --json stats
+kalimind memory export memories.json
+kalimind memory delete mem-000123
+kalimind memory clear
+```
+
+**History, audit and configuration**
+
+```bash
+kalimind history --limit 10
+kalimind history --json
+kalimind audit --limit 10
+kalimind audit --json
+
+kalimind config path
+kalimind config show
+kalimind config set inference.model qwen3:8b
+kalimind config set execution.max_task_steps 8
+kalimind config set execution.dry_run true
+```
+
+**Optional TUI**
+
+```bash
+kalimind tui
+```
+
+The TUI requires the optional `textual` dependency. Without it, the CLI remains
+fully usable and the TUI reports the missing extra.
+
 ---
 
 ## 🛡️ Security model

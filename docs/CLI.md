@@ -87,7 +87,7 @@ executable adapters.
 
 ```bash
 kalimind doctor
-kalimind doctor --json
+kalimind --json doctor
 ```
 
 Runs read-only diagnostics for Python, disk space, memory, GPU, Ollama,
@@ -170,7 +170,7 @@ kalimind memory clear
 | `search QUERY` | Retrieves relevant records and prints the formatted retrieval context; `--limit` controls retrieval depth (default 10). |
 | `stats` | Reports total entries, per-category counts and feedback-entry count. |
 | `export DESTINATION` | Writes a JSON export of memory records. |
-| `delete MEMORY_ID` | Deletes one record; returns an error if it does not exist. |
+| `delete MEMORY_ID` | Deletes one record; accepts either the numeric database ID or a `mem-...` identifier and returns an error if it does not exist. |
 | `clear` | Deletes all records after an interactive confirmation. |
 
 Memory is local-only. Content is sanitized and redacted before persistence; a
@@ -218,7 +218,7 @@ and cannot be enabled through configuration.
 ```bash
 kalimind plan "check my NVIDIA GPU"
 kalimind plan "install nmap" --mode plan
-kalimind plan --json "why is my internet down?"
+kalimind --json plan "why is my internet down?"
 ```
 
 `plan` uses non-executing planning mode by default. It prints each numbered step,
@@ -300,11 +300,15 @@ audit screens plus keyboard shortcuts.
 
 ## 📄 JSON output
 
-`--json` is available on commands that produce structured data. Some subcommands
-also accept `--json` after the subcommand (for example `kalimind status --json`).
-JSON output is emitted as a single indented object or array and is suitable for
-scripts; it never includes credentials because redaction is applied before
-persistence and display.
+`--json` is available on commands that produce structured data. Placement
+depends on the parser: global commands use `kalimind --json doctor` or
+`kalimind --json version`; parent subcommands use `kalimind tools --json list`,
+`kalimind models --json list` and `kalimind memory --json stats`; leaf
+subcommands accept it directly, for example `kalimind status --json`,
+`kalimind benchmark --json`, `kalimind history --json` and
+`kalimind audit --json`. JSON output is emitted as a single indented object or
+array and is suitable for scripts; it never includes credentials because
+redaction is applied before persistence and display.
 
 ## 🧯 Safety notes
 
