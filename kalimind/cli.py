@@ -232,6 +232,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask = sub.add_parser("ask", help="Ask a question or request an explanation.")
     ask.add_argument("question", help="Natural-language question.")
     ask.add_argument("--mode", choices=[item.value for item in ExecutionMode])
+    ask.add_argument("--stream", action="store_true", help="Stream local model output as it arrives.")
 
     plan = sub.add_parser("plan", help="Show the proposed workflow without executing it.")
     plan.add_argument("task", help="Natural-language task description.")
@@ -1002,6 +1003,13 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
         mode = "plan" if plan_only else (state.get("mode") or "interactive")
         cancel = threading.Event() if state.pop("cancel", False) else None
         dry_run = bool(getattr(args, "dry_run", False))
+        streamed = False
+
+        def stream_chunk(chunk: str) -> None:
+            nonlocal streamed
+            streamed = True
+            print(chunk, end="", flush=True)
+
         try:
             response = runtime.agent.respond(
                 prompt,
@@ -1009,12 +1017,17 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
                 dry_run=dry_run,
                 approval_callback=runtime.approval,
                 cancel_event=cancel,
+                stream_callback=stream_chunk,
             )
         except Exception as exc:
             console.error(f"Request failed: {exc}")
             continue
         print()
-        print(response.text)
+        if streamed:
+            if response.deterministic_text:
+                print(response.deterministic_text)
+        else:
+            print(response.text)
         print()
         if response.report is not None:
             for step in response.report.steps:
@@ -1030,11 +1043,29 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
 
 def cmd_ask(args: argparse.Namespace, runtime: Runtime) -> int:
     mode = getattr(args, "mode", None) or "chat"
-    response = runtime.agent.respond(args.question, mode=mode)
     if getattr(args, "json", False):
+        response = runtime.agent.respond(args.question, mode=mode)
         _emit_json(response.to_dict())
         return 0
-    print(response.text)
+
+    streamed = False
+
+    def stream_chunk(chunk: str) -> None:
+        nonlocal streamed
+        streamed = True
+        print(chunk, end="", flush=True)
+
+    response = runtime.agent.respond(
+        args.question,
+        mode=mode,
+        stream_callback=stream_chunk if getattr(args, "stream", False) else None,
+    )
+    if streamed:
+        print()
+        if response.deterministic_text:
+            print(response.deterministic_text)
+    else:
+        print(response.text)
     return 0
 
 

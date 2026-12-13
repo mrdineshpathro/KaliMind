@@ -411,7 +411,7 @@ python -m venv /tmp/venv
 /tmp/venv/bin/pytest tests
 ```
 
-As of **2026-12-13**, the suite contains **124 tests** covering:
+As of **2026-12-13**, the suite contains **127 tests** covering:
 
 - 🧭 policy decisions and approval boundaries
 - 🧱 argv-only execution, validation and cancellation
@@ -419,6 +419,7 @@ As of **2026-12-13**, the suite contains **124 tests** covering:
 - 🗄️ SQLite memory, feedback and persistence
 - 🔐 redaction, audit logging and sudo safety
 - 🤖 interactive model selection and release-check/update behavior
+- ⚡ token-by-token streaming of local model explanations
 - ⚙️ configuration, plugins and inference selection
 - 🖥️ TUI smoke tests and end-to-end CLI behavior
 
