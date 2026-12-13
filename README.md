@@ -149,7 +149,7 @@ require explicit approval. Use `--yes` only after reviewing the plan.
 | `kalimind tools info TOOL` | Show actions, risk, sudo requirement and arguments | Accepts aliases |
 | `kalimind tools refresh` | Re-scan PATH and rebuild the registry | — |
 | `kalimind models list` | List discovered local models | — |
-| `kalimind models select MODEL` | Persist a model selection | — |
+| `kalimind models select [MODEL]` | Persist a model selection (interactive picker when omitted) | — |
 | `kalimind models info MODEL` | Show backend metadata | — |
 | `kalimind models benchmark MODEL` | Benchmark a model | `--json` |
 | `kalimind memory list` | List stored memories | `--limit` |
@@ -271,7 +271,8 @@ kalimind tools refresh
 ```bash
 kalimind models list
 kalimind models --json list
-kalimind models select llama3:8b
+kalimind models select                 # numbered picker of discovered models
+kalimind models select llama3:8b       # explicit selection
 kalimind models info llama3:8b
 kalimind models benchmark llama3:8b
 kalimind models benchmark llama3:8b --json

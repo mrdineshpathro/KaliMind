@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from kalimind.banner import collect_banner_info, render_banner
 from kalimind.config.loader import ConfigError, load_config, save_config, set_key, validate
@@ -268,8 +268,11 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument("--json", action="store_true", dest="json_output")
     models_sub = models.add_subparsers(dest="models_command")
     models_sub.add_parser("list", help="List discovered models.")
-    models_select = models_sub.add_parser("select", help="Select a model for future sessions.")
-    models_select.add_argument("model")
+    models_select = models_sub.add_parser(
+        "select",
+        help="Select a model for future sessions (prompts when MODEL is omitted).",
+    )
+    models_select.add_argument("model", nargs="?", help="Model name; omit to choose interactively from discovered models.")
     models_info = models_sub.add_parser("info", help="Show model metadata.")
     models_info.add_argument("model")
     models_bench = models_sub.add_parser("benchmark", help="Benchmark a model.")
@@ -552,6 +555,21 @@ def tool_to_dict(tool: Any) -> Dict[str, Any]:
     }
 
 
+def _model_choice_labels(models: Sequence[Any]) -> List[str]:
+    """Build readable labels for the interactive model picker."""
+    labels: List[str] = []
+    for model in models:
+        details = []
+        if model.quantization:
+            details.append(model.quantization)
+        if model.size_gb is not None:
+            details.append(f"{model.size_gb:.2f} GiB")
+        if model.backend:
+            details.append(model.backend)
+        labels.append(f"{model.name} ({', '.join(details)})" if details else model.name)
+    return labels
+
+
 def cmd_models(args: argparse.Namespace, runtime: Runtime) -> int:
     command = getattr(args, "models_command", None)
     if command == "list":
@@ -566,7 +584,7 @@ def cmd_models(args: argparse.Namespace, runtime: Runtime) -> int:
             )
             return 0
         if not models:
-            runtime.console.warning("No local models discovered. Install a model with your backend (for example `ollama pull qwen2.5-coder:3b`).")
+            print(runtime.console.warning("No local models discovered. Install a model with your backend (for example `ollama pull qwen2.5-coder:3b`)."))
             return 0
         runtime.console.table(
             ["Model", "Backend", "Size", "Family", "Quant", "Selected"],
@@ -584,14 +602,36 @@ def cmd_models(args: argparse.Namespace, runtime: Runtime) -> int:
         )
         return 0
     if command == "select":
-        model = getattr(args, "model", "")
-        if not runtime.models.discover():
-            runtime.console.error("No local models discovered.")
-            return 1
+        requested = (getattr(args, "model", "") or "").strip()
+        models = runtime.models.discover()
+        if requested:
+            if not models:
+                print(runtime.console.error("No local models discovered."))
+                return 1
+            model = requested
+        else:
+            runnable = [item for item in models if item.runnable]
+            if not runnable:
+                print(
+                    runtime.console.error(
+                        "No runnable local models discovered. GGUF files remain documentation-only "
+                        "until a server or reviewed loader is configured."
+                    )
+                )
+                return 1
+            index = runtime.console.ask_choice(
+                "Which model should be used?",
+                _model_choice_labels(runnable),
+                required=True,
+            )
+            if index is None:
+                print(runtime.console.error("No model selected; configuration unchanged."))
+                return 1
+            model = runnable[index].name
         if runtime.models.switch_model(model):
-            runtime.console.success(f"Selected '{model}'. New sessions will use it; current session unchanged.")
+            print(runtime.console.success(f"Selected '{model}'. New sessions will use it; current session unchanged."))
             return 0
-        runtime.console.error("Could not persist the model selection.")
+        print(runtime.console.error("Could not persist the model selection."))
         return 1
     if command == "info":
         model = getattr(args, "model", "")

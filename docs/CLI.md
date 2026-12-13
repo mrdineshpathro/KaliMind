@@ -135,15 +135,22 @@ requires an adapter with an explicit action contract.
 
 ```bash
 kalimind models list
+kalimind models --json list
+kalimind models select
 kalimind models select llama3:8b
 kalimind models info llama3:8b
 kalimind models benchmark llama3:8b
+kalimind models benchmark llama3:8b --json
 ```
 
 - `list` shows models discovered from local backends, including size, family,
   quantization and whether each is currently selected.
-- `select` persists the choice to the configuration file; the current session is
-  unchanged.
+- `select [MODEL]` persists the choice to the configuration file; the current
+  session is unchanged. When `MODEL` is omitted, the discovered runnable models
+  are listed and a numbered choice is requested. The prompt fails closed: if
+  stdin is closed or the prompt is interrupted, nothing is changed and the
+  command exits with status 1. Explicit model names still require at least one
+  discovered model.
 - `info` queries available backends for model metadata such as family and
   context length.
 - `benchmark` measures generation throughput locally. Results are hardware- and
