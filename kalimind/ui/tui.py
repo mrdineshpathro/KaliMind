@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import json
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from kalimind.ui.console import Console
 
-try:  # Textual is optional; annotations are deferred but keep the symbol resolvable.
+if TYPE_CHECKING:
     from textual.app import ComposeResult
-except Exception:  # pragma: no cover - Textual not installed
-    ComposeResult = Any  # type: ignore[misc,assignment]
+else:
+    try:  # Textual is optional; annotations are deferred but keep the symbol resolvable.
+        from textual.app import ComposeResult
+    except Exception:  # pragma: no cover - Textual not installed
+        ComposeResult = Any
 
 
 class TUIUnavailable(RuntimeError):
