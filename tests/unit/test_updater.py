@@ -162,6 +162,20 @@ def test_update_json_does_not_install_without_yes(monkeypatch, capsys) -> None:
     assert "--yes" in payload["message"]
 
 
+def test_update_json_installs_with_yes(monkeypatch, capsys) -> None:
+    info = UpdateInfo(current_version="0.1.0", latest_version="0.2.0", available=True, release_tag="v0.2.0")
+    monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
+    monkeypatch.setattr(
+        "kalimind.cli.install_release",
+        lambda version, tag=None: (True, f"Installed KaliMind AI v{version}."),
+    )
+
+    assert cmd_update(Namespace(check=False, yes=True, json_output=True), _runtime()) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["updated"] is True
+    assert payload["release_tag"] == "v0.2.0"
+
+
 def test_update_reports_network_failures(monkeypatch, capsys) -> None:
     info = UpdateInfo(current_version="0.1.0", error="Could not check for updates: offline")
     monkeypatch.setattr("kalimind.cli.check_for_update", lambda: info)
