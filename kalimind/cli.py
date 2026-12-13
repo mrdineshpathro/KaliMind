@@ -896,7 +896,8 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
             if _handle_slash(runtime, prompt, state) is False:
                 break
             continue
-        mode = state.get("mode") or "interactive"
+        plan_only = state.pop("plan_next", False)
+        mode = "plan" if plan_only else (state.get("mode") or "interactive")
         cancel = threading.Event() if state.pop("cancel", False) else None
         dry_run = bool(getattr(args, "dry_run", False))
         try:
@@ -922,8 +923,6 @@ def run_chat(runtime: Runtime, args: argparse.Namespace) -> int:
                 runtime.memory.add_turn(runtime.session_id, "assistant", response.text[:4000])
             except Exception:
                 pass
-        if state.pop("plan_next", False):
-            console.info("Plan-only mode is not persistent; use `kalimind plan` for one-off plans.")
     return 0
 
 
